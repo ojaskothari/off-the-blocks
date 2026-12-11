@@ -2,380 +2,75 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="author" content="ojaskothari">
-<meta name="description" content="Sprint start reaction timer. A starter calls the start and your phone's motion sensor measures your reaction.">
-<meta name="theme-color" content="#0b0d10">
+<meta name="description" content="Sprint start reaction timer using your phone's motion sensor.">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Off the Blocks · Reaction Timer</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Reaction Timer</title>
 <style>
-  :root {
-    --bg: #0b0d10;
-    --panel: #15181d;
-    --line: #262b33;
-    --text: #f2f3f5;
-    --muted: #8b93a1;
-    --accent: #ff5a36;
-    --good: #3ddc84;
-    --warn: #ffb020;
-    --bad: #ff4d5e;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; }
   body {
-    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    min-height: 100dvh;
-    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100dvh; padding: 24px; text-align: center; cursor: pointer;
   }
-  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 18px 32px; }
-  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
-  h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
-  h1 span { color: var(--accent); }
-  h2 { font-size: 18px; margin: 0 0 14px; }
-  .muted { color: var(--muted); }
-  .small { font-size: 13px; }
-  .screen { display: none; }
-  .screen.on { display: block; }
-
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
-  .stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-  .stat small { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
-
-  button {
-    font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
-    border-radius: 12px; padding: 12px 16px; cursor: pointer;
-  }
-  button:active { transform: scale(0.98); }
-  .primary {
-    width: 100%; background: var(--accent); border: none; color: #fff; font-size: 20px; font-weight: 700;
-    padding: 20px; border-radius: 16px; margin-bottom: 12px;
-  }
-  .row { display: flex; gap: 10px; }
-  .row > * { flex: 1; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
-  .card p { margin: 6px 0; }
-  .card ul { margin: 6px 0; padding-left: 18px; }
-  footer { margin-top: 26px; text-align: center; color: var(--muted); font-size: 12px; }
-
-  /* Run screen */
-  #run, #calib-run { position: fixed; inset: 0; background: var(--bg); z-index: 5; }
-  .run-inner { height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
-  #callText { font-size: clamp(44px, 14vw, 88px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
-  #callSub { font-size: 20px; color: var(--muted); margin-top: 12px; min-height: 30px; font-variant-numeric: tabular-nums; }
-  #run.go { background: var(--accent); }
-  #run.go #callSub { color: #fff; }
-  .sensor { position: absolute; top: calc(env(safe-area-inset-top) + 16px); left: 18px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
-  .dot.ok { background: var(--good); }
-  .meter { width: 70%; max-width: 280px; height: 6px; background: var(--line); border-radius: 3px; margin-top: 28px; overflow: hidden; }
-  .meter i { display: block; height: 100%; width: 0; background: var(--good); transition: width 60ms linear; }
-  .stop { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 22px); left: 50%; transform: translateX(-50%); min-width: 140px; }
-
-  /* Result */
-  .result { text-align: center; padding: 26px 0 8px; }
-  #rtBig { font-size: 76px; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1; }
-  #rtBig small { font-size: 28px; font-weight: 600; color: var(--muted); margin-left: 4px; }
-  #rtLabel { display: inline-block; margin-top: 14px; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 15px; }
-  .elite { background: rgba(255,90,54,.18); color: var(--accent); }
-  .great { background: rgba(61,220,132,.16); color: var(--good); }
-  .good  { background: rgba(61,220,132,.10); color: #9be8bd; }
-  .ok    { background: rgba(255,176,32,.14); color: var(--warn); }
-  .bad   { background: rgba(255,77,94,.16); color: var(--bad); }
-  #rtDetail { margin-top: 16px; }
-
-  /* History */
-  svg.chart { width: 100%; height: 170px; display: block; }
-  .list { list-style: none; padding: 0; margin: 0; }
-  .list li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-  .list li .t { flex: 1; color: var(--muted); font-size: 13px; }
-  .list li .v { font-weight: 700; font-size: 17px; min-width: 70px; text-align: right; }
-  .list li .x { background: none; border: none; color: var(--muted); padding: 4px 8px; font-size: 18px; }
-  .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-
-  /* Settings */
-  label.field { display: block; margin: 16px 0 6px; font-weight: 600; }
-  .seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
-  .seg button { flex: 1; border: none; background: none; padding: 10px 6px; border-radius: 9px; color: var(--muted); }
-  .seg button.sel { background: var(--line); color: var(--text); font-weight: 600; }
-  input[type=number] {
-    font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
-    border-radius: 12px; padding: 11px 14px; width: 110px;
-  }
-  .toggle { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
-  .toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
-
-  #toast {
-    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%);
-    background: #2a1418; color: #ffd5da; border: 1px solid #5a2630; border-radius: 12px; padding: 12px 16px;
-    max-width: 90vw; font-size: 14px; z-index: 20; display: none;
-  }
-  .beat { width: 90px; height: 90px; border-radius: 50%; background: var(--line); margin: 28px auto 0; transition: background 80ms; }
-  .beat.on { background: var(--accent); }
+  body.red { background: #e00000; }
+  #main { font-size: clamp(48px, 16vw, 110px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  #sub { font-size: 17px; margin-top: 20px; opacity: 0.6; min-height: 1.4em; max-width: 340px; line-height: 1.4; }
 </style>
 </head>
 <body>
-<div class="wrap">
-
-  <!-- HOME -->
-  <section id="home" class="screen on">
-    <header>
-      <h1>Off the <span>Blocks</span></h1>
-      <span class="muted small">reaction timer</span>
-    </header>
-
-    <div class="stats">
-      <div class="stat"><small>Best</small><b id="sBest">–</b></div>
-      <div class="stat"><small>Avg (last 10)</small><b id="sAvg">–</b></div>
-      <div class="stat"><small>Clean reps</small><b id="sReps">0</b></div>
-      <div class="stat"><small>False starts</small><b id="sFs">0</b></div>
-    </div>
-
-    <button class="primary" id="btnStart">Start rep</button>
-    <div class="row">
-      <button id="btnHistory">History</button>
-      <button id="btnSettings">Settings</button>
-    </div>
-
-    <div class="card small">
-      <p><b>Setup</b></p>
-      <ul>
-        <li>Turn <b>silent mode off</b> and use the phone speaker. Bluetooth earbuds add delay.</li>
-        <li>Put the phone flat under one hand on the track, or strap it to your wrist. The timer measures when that hand moves.</li>
-        <li>After “Set”, hold completely still. Any movement before the gun, or within 0.100 s after it, counts as a false start.</li>
-      </ul>
-    </div>
-
-    <footer>Built by ojaskothari</footer>
-  </section>
-
-  <!-- RESULT -->
-  <section id="result" class="screen">
-    <header><h1>Off the <span>Blocks</span></h1></header>
-    <div class="result">
-      <div id="rtBig">–</div>
-      <div id="rtLabel"></div>
-      <div id="rtDetail" class="muted small"></div>
-    </div>
-    <div class="card small" id="rtSession"></div>
-    <button class="primary" id="btnAgain">Next rep</button>
-    <div class="row">
-      <button id="btnResHome">Home</button>
-      <button id="btnResHistory">History</button>
-    </div>
-  </section>
-
-  <!-- HISTORY -->
-  <section id="history" class="screen">
-    <header><h1>History</h1><button id="btnHistBack">Back</button></header>
-    <div class="card">
-      <div class="muted small" style="margin-bottom:6px">Clean reps over time (seconds)</div>
-      <svg class="chart" id="chart" viewBox="0 0 320 170" preserveAspectRatio="none"></svg>
-    </div>
-    <ul class="list" id="histList"></ul>
-    <div class="row" style="margin-top:16px">
-      <button id="btnExport">Export CSV</button>
-      <button id="btnClear">Clear all</button>
-    </div>
-  </section>
-
-  <!-- SETTINGS -->
-  <section id="settings" class="screen">
-    <header><h1>Settings</h1><button id="btnSetBack">Back</button></header>
-
-    <label class="field">Time to get into position</label>
-    <div class="seg" id="segPrep">
-      <button data-v="4">4 s</button><button data-v="8">8 s</button><button data-v="12">12 s</button><button data-v="20">20 s</button>
-    </div>
-
-    <label class="field">Movement sensitivity</label>
-    <div class="seg" id="segSens">
-      <button data-v="low">Low</button><button data-v="med">Medium</button><button data-v="high">High</button>
-    </div>
-    <p class="muted small">Use Low if you get false starts while you're holding still. Use High if slow or small first movements aren't detected.</p>
-
-    <div class="toggle"><b>Spoken commands</b><input type="checkbox" id="chkVoice"></div>
-
-    <label class="field">Delay correction (ms)</label>
-    <div class="row" style="align-items:center">
-      <input type="number" id="numLatency" min="0" max="300" step="1" style="flex:0 0 110px">
-      <button id="btnCalib">Calibrate</button>
-    </div>
-    <p class="muted small">This amount is subtracted from every reaction time to cancel out the phone's own sound and sensor delay. Calibrating plays a steady beep. Tap the phone on a table in time with it, and the app measures the delay.</p>
-
-    <footer>Built by ojaskothari</footer>
-  </section>
-</div>
-
-<!-- RUN (full screen) -->
-<section id="run" class="screen">
-  <div class="sensor"><span class="dot" id="sensorDot"></span><span id="sensorTxt">sensor</span></div>
-  <div class="run-inner">
-    <div id="callText">Ready</div>
-    <div id="callSub"></div>
-    <div class="meter"><i id="meter"></i></div>
-  </div>
-  <button class="stop" id="btnStop">Stop</button>
-</section>
-
-<!-- CALIBRATION (full screen) -->
-<section id="calib-run" class="screen">
-  <div class="run-inner">
-    <div id="calText" style="font-size:30px;font-weight:800">Calibration</div>
-    <div id="calSub" class="muted" style="margin-top:12px;max-width:320px">Hold the phone a few cm above a table. Tap it down on the table exactly on each beep.</div>
-    <div class="beat" id="beat"></div>
-  </div>
-  <button class="stop" id="btnCalStop">Cancel</button>
-</section>
-
-<div id="toast"></div>
+  <div id="main">Tap to start</div>
+  <div id="sub"></div>
 
 <script>
-/* Off the Blocks · reaction timer · by ojaskothari */
+/* Reaction Timer · by ojaskothari */
 'use strict';
 
+// Only hard, explosive movement counts as a start (m/s², ~1g).
+const VIOLENT = 10;
+
 const $ = s => document.querySelector(s);
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('otb.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('otb.' + k, JSON.stringify(v)); } catch {} }
-};
-
-const SENS = { low: { K: 10, floor: 1.2 }, med: { K: 6, floor: 0.7 }, high: { K: 4, floor: 0.4 } };
-const DEFAULTS = { prep: 8, sens: 'med', voice: true, latency: 0 };
-let settings = Object.assign({}, DEFAULTS, store.get('settings', {}));
-let history = store.get('history', []);
-const saveSettings = () => store.set('settings', settings);
-const saveHistory = () => store.set('history', history);
-
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = ms => (ms < 0 ? '−' : '') + (Math.abs(ms) / 1000).toFixed(3);
 
-/* ---------- Screens & UI ---------- */
-function show(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  if (id === 'home') renderHome();
-  if (id === 'history') renderHistory();
-  if (id === 'settings') renderSettings();
-  window.scrollTo(0, 0);
-}
-let toastTimer;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 5000);
-}
-function call(text, sub = '') {
-  $('#callText').textContent = text;
-  $('#callSub').textContent = sub;
-}
-
-function rating(ms) {
-  if (ms < 100) return ['False start', 'bad'];
-  if (ms <= 130) return ['Elite', 'elite'];
-  if (ms <= 160) return ['Excellent', 'great'];
-  if (ms <= 200) return ['Good', 'good'];
-  return ['Keep working', 'ok'];
-}
-
-function stats() {
-  const clean = history.filter(h => !h.fs && h.rt != null);
-  const last10 = clean.slice(-10).map(h => h.rt);
-  const avg = last10.length ? last10.reduce((a, b) => a + b, 0) / last10.length : null;
-  const sd = last10.length > 1 ? Math.sqrt(last10.reduce((a, b) => a + (b - avg) ** 2, 0) / (last10.length - 1)) : null;
-  return {
-    best: clean.length ? Math.min(...clean.map(h => h.rt)) : null,
-    avg, sd, reps: clean.length, fs: history.filter(h => h.fs).length
-  };
-}
-function renderHome() {
-  const s = stats();
-  $('#sBest').textContent = s.best != null ? fmt(s.best) : '–';
-  $('#sAvg').textContent = s.avg != null ? fmt(s.avg) : '–';
-  $('#sReps').textContent = s.reps;
-  $('#sFs').textContent = s.fs;
-}
-
-function renderHistory() {
-  const list = $('#histList'); list.innerHTML = '';
-  if (!history.length) list.innerHTML = '<li class="muted small">No reps yet.</li>';
-  history.slice().reverse().forEach((h, ri) => {
-    const idx = history.length - 1 - ri;
-    const li = document.createElement('li');
-    const d = new Date(h.t);
-    const when = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' +
-                 d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    const [lab, cls] = h.fs ? ['False start', 'bad'] : rating(h.rt);
-    li.innerHTML = `<span class="t">${when}</span><span class="tag ${cls}">${lab}</span>` +
-      `<span class="v">${h.rt != null ? fmt(h.rt) : '—'}</span><button class="x" aria-label="Delete">×</button>`;
-    li.querySelector('.x').onclick = () => { history.splice(idx, 1); saveHistory(); renderHistory(); };
-    list.appendChild(li);
-  });
-  drawChart();
-}
-function drawChart() {
-  const svg = $('#chart');
-  const pts = history.filter(h => !h.fs && h.rt != null).slice(-40).map(h => h.rt);
-  if (pts.length < 2) { svg.innerHTML = '<text x="160" y="90" fill="#8b93a1" font-size="12" text-anchor="middle">Do a few clean reps to see your trend</text>'; return; }
-  const W = 320, H = 170, P = 22;
-  const lo = Math.min(100, ...pts) - 10, hi = Math.max(...pts) + 10;
-  const x = i => P + i * (W - 2 * P) / (pts.length - 1);
-  const y = v => H - P - (v - lo) * (H - 2 * P) / (hi - lo);
-  let out = `<line x1="${P}" x2="${W - P}" y1="${y(100)}" y2="${y(100)}" stroke="#ff4d5e" stroke-dasharray="4 4" stroke-width="1"/>` +
-    `<text x="${W - P}" y="${y(100) - 4}" fill="#ff4d5e" font-size="9" text-anchor="end">0.100 false start</text>`;
-  [lo + 10, (lo + hi) / 2, hi - 10].forEach(v =>
-    out += `<text x="2" y="${y(v) + 3}" fill="#8b93a1" font-size="9">${(v / 1000).toFixed(2)}</text>`);
-  out += `<polyline fill="none" stroke="#ff5a36" stroke-width="2" points="${pts.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>`;
-  pts.forEach((v, i) => out += `<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="#ff5a36"/>`);
-  svg.innerHTML = out;
-}
-
-function renderSettings() {
-  document.querySelectorAll('#segPrep button').forEach(b => b.classList.toggle('sel', +b.dataset.v === settings.prep));
-  document.querySelectorAll('#segSens button').forEach(b => b.classList.toggle('sel', b.dataset.v === settings.sens));
-  $('#chkVoice').checked = settings.voice;
-  $('#numLatency').value = settings.latency;
+function screen(main, sub = '', red = false) {
+  $('#main').textContent = main;
+  $('#sub').textContent = sub;
+  document.body.classList.toggle('red', red);
 }
 
 /* ---------- Audio ---------- */
-let ctx = null, gunBuf = null, clickBuf = null;
+let ctx = null, gunBuf = null;
 function ensureAudio() {
   if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    ctx = new AC({ latencyHint: 'interactive' });
-    gunBuf = makeGun(); clickBuf = makeClick();
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    const sr = ctx.sampleRate, n = Math.floor(sr * 0.7);
+    gunBuf = ctx.createBuffer(1, n, sr);
+    const d = gunBuf.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      d[i] = clamp(((Math.random() * 2 - 1) * Math.exp(-t / 0.015) +
+                    (Math.random() * 2 - 1) * Math.exp(-t / 0.14) * 0.35 +
+                    Math.sin(2 * Math.PI * 75 * t) * Math.exp(-t / 0.09) * 0.6) * 0.95, -1, 1);
+    }
   }
   if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch {} }
   ctx.resume();
   const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
   s.connect(ctx.destination); s.start();
 }
-function makeGun() {
-  const sr = ctx.sampleRate, n = Math.floor(sr * 0.7), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const crack = (Math.random() * 2 - 1) * Math.exp(-t / 0.015);
-    const body = (Math.random() * 2 - 1) * Math.exp(-t / 0.14) * 0.35;
-    const thump = Math.sin(2 * Math.PI * 75 * t) * Math.exp(-t / 0.09) * 0.6;
-    d[i] = clamp((crack + body + thump) * 0.95, -1, 1);
-  }
-  return buf;
-}
-function makeClick() {
-  const sr = ctx.sampleRate, n = Math.floor(sr * 0.05), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) { const t = i / sr; d[i] = Math.sin(2 * Math.PI * 1500 * t) * Math.exp(-t / 0.012) * 0.9; }
-  return buf;
-}
-function playBuf(buf, when) {
-  const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(when); return s;
-}
-// Convert an AudioContext time to the performance.now() clock, including output latency.
-function ctxToPerf(ctxTime) {
+// Convert an AudioContext time to the performance.now() clock, including speaker latency.
+function ctxToPerf(t) {
   if (ctx.getOutputTimestamp) {
     const ts = ctx.getOutputTimestamp();
-    if (ts && ts.performanceTime > 0) return ts.performanceTime + (ctxTime - ts.contextTime) * 1000;
+    if (ts && ts.performanceTime > 0) return ts.performanceTime + (t - ts.contextTime) * 1000;
   }
-  return performance.now() + (ctxTime - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
+  return performance.now() + (t - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
 }
 
 /* ---------- Voice ---------- */
@@ -385,18 +80,19 @@ function pickVoice() {
   voice = vs.find(v => /en[-_](US|GB)/i.test(v.lang) && /Daniel|Alex|Samantha|Google/i.test(v.name)) ||
           vs.find(v => /^en/i.test(v.lang)) || null;
 }
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+const hasSpeech = 'speechSynthesis' in window;
+if (hasSpeech) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function unlockSpeech() {
-  if (!('speechSynthesis' in window)) return;
+  if (!hasSpeech) return;
   const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);
 }
 function say(text) {
   return new Promise(res => {
-    if (!settings.voice || !('speechSynthesis' in window)) return setTimeout(res, 600);
+    if (!hasSpeech) return setTimeout(res, 600);
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     if (voice) u.voice = voice;
-    u.rate = 0.95; u.pitch = 0.9; u.volume = 1;
+    u.rate = 0.95; u.pitch = 0.9;
     let done = false; const fin = () => { if (!done) { done = true; res(); } };
     u.onend = fin; u.onerror = fin;
     setTimeout(fin, 900 + text.length * 110);
@@ -404,15 +100,15 @@ function say(text) {
   });
 }
 
-/* ---------- Motion sensor ---------- */
-let motionOn = false, lastSampleAt = 0, sampleDt = null;
-let rep = null, cal = null;
+/* ---------- Motion ---------- */
+let motionOn = false, lastSampleAt = 0;
+let rep = null;
 
 async function ensureMotion() {
-  if (typeof DeviceMotionEvent === 'undefined') throw new Error('This browser has no motion sensor access. Open this page on your phone.');
+  if (typeof DeviceMotionEvent === 'undefined') throw new Error('No motion sensor. Open this on your phone.');
   if (typeof DeviceMotionEvent.requestPermission === 'function') {
-    const r = await DeviceMotionEvent.requestPermission();
-    if (r !== 'granted') throw new Error('Motion access was denied. Close and reopen Safari, then tap Allow when it asks.');
+    if (await DeviceMotionEvent.requestPermission() !== 'granted')
+      throw new Error('Motion access denied. Close Safari fully, reopen, and tap Allow.');
   }
   if (!motionOn) { window.addEventListener('devicemotion', onMotion); motionOn = true; }
 }
@@ -421,236 +117,100 @@ function onMotion(e) {
   if (!a || a.x == null) return;
   const now = performance.now();
   let t = e.timeStamp;
-  if (t > 1e12) t -= performance.timeOrigin;          // epoch-based timestamps
-  if (!t || Math.abs(t - now) > 1000) t = now;          // unusable timestamps
-  if (e.interval) sampleDt = e.interval < 1 ? e.interval * 1000 : e.interval;
+  if (t > 1e12) t -= performance.timeOrigin;
+  if (!t || Math.abs(t - now) > 1000) t = now;
   lastSampleAt = now;
-  const s = { t, x: a.x, y: a.y, z: a.z, d: null };
-  if (rep && rep.phase !== 'done') repSample(rep, s);
-  if (cal && cal.active) cal.samples.push(s);
+  if (rep && !rep.done) sample(rep, { t, x: a.x, y: a.y, z: a.z, d: null });
 }
 const dev = (s, m) => Math.hypot(s.x - m.x, s.y - m.y, s.z - m.z);
-const sensorLive = () => performance.now() - lastSampleAt < 600;
 
-function baseline(samples, p) {
-  if (samples.length < 6) return null;
-  const n = samples.length;
-  const m = { x: 0, y: 0, z: 0 };
-  samples.forEach(s => { m.x += s.x / n; m.y += s.y / n; m.z += s.z / n; });
-  const ds = samples.map(s => (s.d = dev(s, m)));
-  const mu = ds.reduce((a, b) => a + b, 0) / n;
-  const sd = Math.sqrt(ds.reduce((a, b) => a + (b - mu) ** 2, 0) / n);
-  return { m, mu, sd, thr: Math.max(p.floor, mu + p.K * sd), on: Math.max(p.floor * 0.4, mu + 2.5 * sd) };
-}
-
-// Walk back from the sample that crossed the threshold to where the movement began,
-// then interpolate between samples for a sub-sample onset time.
-function onsetFrom(S, i, on) {
-  let j = i;
-  while (j > 0 && S[j - 1].d != null && S[j - 1].d > on) j--;
-  let t = S[j].t;
-  if (j > 0 && S[j - 1].d != null) {
-    const a = S[j - 1], b = S[j];
-    if (b.d > a.d) t = a.t + clamp((on - a.d) / (b.d - a.d), 0, 1) * (b.t - a.t);
-  }
-  return t;
-}
-
-/* ---------- One rep ---------- */
-function repSample(r, s) {
+function sample(r, s) {
   r.samples.push(s);
   if (r.phase === 'baseline') { r.baseSamples.push(s); return; }
-  if (!r.base || (r.phase !== 'watch' && r.phase !== 'go')) return;
+  if (!r.base) return;
   s.d = dev(s, r.base.m);
-  $('#meter').style.width = clamp(s.d / r.base.thr * 100, 0, 100) + '%';
-  if (s.d > r.base.thr) {
-    const onset = onsetFrom(r.samples, r.samples.length - 1, r.base.on);
-    if (r.gunPerf == null || onset < r.gunPerf) {
-      finishRep(r, { fs: true, early: true, rt: r.gunPerf == null ? null : Math.round(onset - r.gunPerf - settings.latency) });
-    } else {
-      const rt = Math.round(onset - r.gunPerf - settings.latency);
-      finishRep(r, { fs: rt < 100, early: false, rt });
-    }
-  }
+  if (s.d < r.base.thr) return;
+
+  // Hard movement detected: walk back to where it actually began, interpolating between samples.
+  const S = r.samples, on = r.base.on;
+  let j = S.length - 1;
+  while (j > 0 && S[j - 1].d != null && S[j - 1].d > on) j--;
+  let onset = S[j].t;
+  if (j > 0 && S[j - 1].d != null && S[j].d > S[j - 1].d)
+    onset = S[j - 1].t + clamp((on - S[j - 1].d) / (S[j].d - S[j - 1].d), 0, 1) * (S[j].t - S[j - 1].t);
+
+  if (r.gunPerf == null || onset < r.gunPerf) return finish(r, 'early', r.gunPerf == null ? null : onset - r.gunPerf);
+  const rt = onset - r.gunPerf;
+  finish(r, rt < 100 ? 'fast' : 'ok', rt);
 }
 
-async function startRep() {
+/* ---------- Rep ---------- */
+async function start() {
+  if (rep && !rep.done) return;          // ignore taps during a rep
   unlockSpeech();
   try { ensureAudio(); await ensureMotion(); }
-  catch (err) { toast(err.message); return; }
-  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {});
+  catch (err) { screen('Tap to start', err.message); return; }
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => wake = l).catch(() => {});
 
-  const r = { phase: 'prep', samples: [], baseSamples: [], base: null, gunPerf: null, gunSrc: null, timers: [] };
+  const r = { phase: 'marks', samples: [], baseSamples: [], base: null, gunPerf: null, gunSrc: null, timers: [], done: false };
   rep = r;
-  $('#run').classList.remove('go');
-  $('#meter').style.width = '0';
-  show('run');
-  const alive = () => rep === r && r.phase !== 'done';
+  const alive = () => rep === r && !r.done;
   const wait = ms => new Promise(res => r.timers.push(setTimeout(res, ms)));
 
-  for (let i = settings.prep; i > 0; i--) {
-    call('Get in position', i + '');
-    await wait(1000); if (!alive()) return;
-  }
-  if (!sensorLive()) return abortRep(r, 'No motion data from the sensor. Open this page on your phone (in Safari or Chrome) and allow motion access.');
+  screen('', '');
+  await wait(1200); if (!alive()) return;
+  if (performance.now() - lastSampleAt > 800) return end(r, 'Tap to start', 'No motion data. Open this on your phone and allow motion access.');
 
-  r.phase = 'marks';
-  call('On your marks'); await say('On your marks'); if (!alive()) return;
-  call('On your marks', '');
+  screen('On your marks'); await say('On your marks'); if (!alive()) return;
   await wait(rand(3500, 5000)); if (!alive()) return;
 
-  call('Set'); await say('Set'); if (!alive()) return;
-  r.setT = performance.now();
-  await wait(700); if (!alive()) return;               // let the athlete rise into set
+  screen('Set'); await say('Set'); if (!alive()) return;
+  const setT = performance.now();
+  await wait(600); if (!alive()) return;          // rise into set
   r.phase = 'baseline';
-  await wait(700); if (!alive()) return;               // measure what "still" looks like
-  r.base = baseline(r.baseSamples, SENS[settings.sens]);
-  if (!r.base) return abortRep(r, 'Not enough sensor data. Try again.');
+  await wait(700); if (!alive()) return;          // learn what "still" looks like
+  const B = r.baseSamples;
+  if (B.length < 5) return end(r, 'Tap to start', 'Not enough sensor data. Try again.');
+  const m = { x: 0, y: 0, z: 0 };
+  B.forEach(s => { m.x += s.x / B.length; m.y += s.y / B.length; m.z += s.z / B.length; });
+  const ds = B.map(s => (s.d = dev(s, m)));
+  const mu = ds.reduce((a, b) => a + b, 0) / ds.length;
+  const sd = Math.sqrt(ds.reduce((a, b) => a + (b - mu) ** 2, 0) / ds.length);
+  r.base = { m, thr: Math.max(VIOLENT, mu + 8 * sd), on: Math.max(1, mu + 3 * sd) };
   r.phase = 'watch';
 
-  const holdEnd = r.setT + rand(1700, 2700);           // random hold, so the gun can't be anticipated
+  const holdEnd = setT + rand(1700, 2700);         // random hold so the gun can't be anticipated
   await wait(Math.max(0, holdEnd - performance.now() - 60)); if (!alive()) return;
   const when = ctx.currentTime + 0.06;
-  r.gunSrc = playBuf(gunBuf, when);
+  r.gunSrc = ctx.createBufferSource(); r.gunSrc.buffer = gunBuf; r.gunSrc.connect(ctx.destination); r.gunSrc.start(when);
   r.gunPerf = ctxToPerf(when);
-  const untilGun = Math.max(0, r.gunPerf - performance.now());
-  r.timers.push(setTimeout(() => { if (alive()) { r.phase = 'go'; $('#run').classList.add('go'); call('GO'); } }, untilGun));
-  r.timers.push(setTimeout(() => { if (alive()) abortRep(r, 'No start detected. Make sure your hand or wrist moves the phone.'); }, untilGun + 2500));
+  r.timers.push(setTimeout(() => { if (alive()) end(r, 'No start', 'Tap to go again'); }, r.gunPerf - performance.now() + 3000));
 }
 
-function stopRepTimers(r) { r.timers.forEach(clearTimeout); r.timers = []; }
-function abortRep(r, msg) {
-  r.phase = 'done'; stopRepTimers(r);
-  if (r.gunSrc && r.gunPerf && performance.now() < r.gunPerf) { try { r.gunSrc.stop(); } catch {} }
-  releaseWake(); show('home'); if (msg) toast(msg);
+function finish(r, kind, ms) {
+  if (kind === 'ok') return end(r, fmt(ms), 'Tap to go again');
+  say('False start');
+  end(r, 'False start', (ms != null ? fmt(ms) + ' · ' : '') + 'Tap to go again', true);
 }
-function finishRep(r, res) {
-  r.phase = 'done'; stopRepTimers(r);
-  if (r.gunSrc && r.gunPerf && performance.now() < r.gunPerf) { try { r.gunSrc.stop(); } catch {} }
-  if (res.fs) say('False start');
-  history.push({ t: Date.now(), rt: res.rt, fs: res.fs, early: res.early });
-  saveHistory();
-  releaseWake();
-  showResult(r, res);
+function end(r, main, sub, red = false) {
+  r.done = true;
+  r.timers.forEach(clearTimeout);
+  if (r.gunSrc && performance.now() < r.gunPerf) { try { r.gunSrc.stop(); } catch {} }
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+  screen(main, sub, red);
+  // Short lockout so a tap during the drive phase doesn't start a new rep straight away.
+  r.lockUntil = performance.now() + 1000;
 }
+let wake = null;
 
-function showResult(r, res) {
-  const big = $('#rtBig'), lab = $('#rtLabel');
-  if (res.rt != null) big.innerHTML = fmt(res.rt) + '<small>s</small>';
-  else big.textContent = 'Early';
-  const [text, cls] = res.fs ? ['False start', 'bad'] : rating(res.rt);
-  lab.textContent = text; lab.className = cls;
-
-  const dts = [];
-  for (let i = 1; i < r.samples.length; i++) dts.push(r.samples[i].t - r.samples[i - 1].t);
-  dts.sort((a, b) => a - b);
-  const dt = dts.length ? dts[dts.length >> 1] : sampleDt;
-  let detail = res.early
-    ? 'You moved before the gun fired.'
-    : res.fs ? 'You moved less than 0.100 s after the gun. That counts as anticipating the gun, not reacting to it.' : '';
-  detail += `<br>Sensor ${dt ? Math.round(1000 / dt) + ' Hz (±' + Math.round(dt / 2) + ' ms)' : 'rate unknown'}` +
-            (settings.latency ? ` · −${settings.latency} ms correction` : '');
-  $('#rtDetail').innerHTML = detail;
-
-  const s = stats();
-  $('#rtSession').innerHTML = s.reps
-    ? `Best <b>${fmt(s.best)}</b> · Avg last 10 <b>${fmt(s.avg)}</b>` + (s.sd != null ? ` · spread ±${Math.round(s.sd)} ms` : '') +
-      ` · ${s.fs} false start${s.fs === 1 ? '' : 's'}`
-    : 'Your first clean rep will set your best.';
-  show('result');
-}
-
-let wakeLock = null;
-function releaseWake() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
-
-/* ---------- Calibration ---------- */
-async function calibrate() {
-  unlockSpeech();
-  try { ensureAudio(); await ensureMotion(); }
-  catch (err) { toast(err.message); return; }
-  const c = { active: true, samples: [], timers: [] };
-  cal = c;
-  show('calib-run');
-  $('#calText').textContent = 'Get ready…';
-  const wait = ms => new Promise(res => c.timers.push(setTimeout(res, ms)));
-
-  const N = 14, I = 0.75, lead = 2.2;
-  const start = ctx.currentTime + lead;
-  const beeps = [];
-  for (let k = 0; k < N; k++) {
-    const when = start + k * I;
-    playBuf(clickBuf, when);
-    const p = ctxToPerf(when); beeps.push(p);
-    c.timers.push(setTimeout(() => {
-      if (cal !== c) return;
-      $('#calText').textContent = k < 2 ? 'Listen…' : 'Tap!';
-      $('#beat').classList.add('on'); setTimeout(() => $('#beat').classList.remove('on'), 120);
-    }, p - performance.now()));
-  }
-  await wait(lead * 1000 - 300); if (cal !== c) return;
-  if (!sensorLive()) { endCal(c); toast('No motion data. Open this page on your phone.'); return; }
-  const baseEnd = performance.now();
-  await wait((N - 1) * I * 1000 + 900); if (cal !== c) return;
-  c.active = false;
-
-  const base = baseline(c.samples.filter(s => s.t < baseEnd - 50), { K: 6, floor: 1.5 });
-  if (!base) { endCal(c); toast('Not enough sensor data. Try again.'); return; }
-  const S = c.samples.filter(s => s.t >= baseEnd - 400);
-  S.forEach(s => s.d = dev(s, base.m));
-  const taps = []; let last = -1e9;
-  for (let i = 0; i < S.length; i++) {
-    if (S[i].d > base.thr && S[i].t - last > 300) { taps.push(onsetFrom(S, i, base.on)); last = S[i].t; }
-  }
-  const offs = [];
-  for (let k = 2; k < N; k++) {
-    let best = null;
-    taps.forEach(t => { const o = t - beeps[k]; if (o > -200 && o < 350 && (best == null || Math.abs(o) < Math.abs(best))) best = o; });
-    if (best != null) offs.push(best);
-  }
-  endCal(c);
-  if (offs.length < 6) { toast(`Only ${offs.length} taps matched the beeps. Try again and tap firmly on each beep.`); return; }
-  offs.sort((a, b) => a - b);
-  const med = offs[offs.length >> 1];
-  settings.latency = Math.round(clamp(med, 0, 300)); saveSettings(); renderSettings();
-  toast(`Calibrated from ${offs.length} taps: ${settings.latency} ms delay correction.`);
-}
-function endCal(c) { c.active = false; c.timers.forEach(clearTimeout); if (cal === c) cal = null; show('settings'); }
-
-/* ---------- Wiring ---------- */
-$('#btnStart').onclick = startRep;
-$('#btnAgain').onclick = startRep;
-$('#btnStop').onclick = () => { if (rep) abortRep(rep); };
-$('#btnHistory').onclick = () => show('history');
-$('#btnResHistory').onclick = () => show('history');
-$('#btnSettings').onclick = () => show('settings');
-$('#btnResHome').onclick = () => show('home');
-$('#btnHistBack').onclick = () => show('home');
-$('#btnSetBack').onclick = () => show('home');
-$('#btnCalib').onclick = calibrate;
-$('#btnCalStop').onclick = () => { if (cal) endCal(cal); };
-document.querySelectorAll('#segPrep button').forEach(b => b.onclick = () => { settings.prep = +b.dataset.v; saveSettings(); renderSettings(); });
-document.querySelectorAll('#segSens button').forEach(b => b.onclick = () => { settings.sens = b.dataset.v; saveSettings(); renderSettings(); });
-$('#chkVoice').onchange = e => { settings.voice = e.target.checked; saveSettings(); };
-$('#numLatency').onchange = e => { settings.latency = Math.round(clamp(+e.target.value || 0, 0, 300)); saveSettings(); renderSettings(); };
-$('#btnClear').onclick = () => {
-  if (history.length && confirm(`Delete all ${history.length} reps? This can't be undone.`)) { history = []; saveHistory(); renderHistory(); }
-};
-$('#btnExport').onclick = () => {
-  const rows = [['date', 'reaction_s', 'false_start', 'moved_before_gun']]
-    .concat(history.map(h => [new Date(h.t).toISOString(), h.rt != null ? (h.rt / 1000).toFixed(3) : '', h.fs ? 1 : 0, h.early ? 1 : 0]));
-  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reaction-times.csv'; a.click();
-};
-
-// Sensor status indicator on the run screen
-setInterval(() => {
-  const live = sensorLive();
-  $('#sensorDot').classList.toggle('ok', live);
-  $('#sensorTxt').textContent = live ? 'sensor live' + (sampleDt ? ` · ${Math.round(1000 / sampleDt)} Hz` : '') : 'no sensor data';
-}, 300);
-document.addEventListener('visibilitychange', () => { if (document.hidden && rep && rep.phase !== 'done') abortRep(rep, 'Rep stopped because the app went to the background.'); });
-
-renderHome();
+document.body.addEventListener('click', () => {
+  if (rep && !rep.done) return;
+  if (rep && performance.now() < rep.lockUntil) return;
+  start();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && rep && !rep.done) end(rep, 'Tap to start', '');
+});
 </script>
 </body>
 </html>
